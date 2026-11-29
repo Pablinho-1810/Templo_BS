@@ -1,5 +1,6 @@
 package com.templo.templo_BS.error;
 
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -16,13 +17,11 @@ import org.springframework.web.server.ResponseStatusException;
 @RestControllerAdvice
 public class ManejadorErrores {
 
-    // 404 lanzados desde los controladores
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> estado(ResponseStatusException e) {
         return respuesta(HttpStatus.valueOf(e.getStatusCode().value()), e.getReason());
     }
 
-    // 400: el JSON no cumple las validaciones del modelo
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> validacion(MethodArgumentNotValidException e) {
         String detalle = e.getBindingResult().getFieldErrors().stream()
@@ -31,17 +30,34 @@ public class ManejadorErrores {
         return respuesta(HttpStatus.BAD_REQUEST, detalle);
     }
 
-    // 409: viola una restricción UNIQUE (ej. codigo_categoria repetido)
     @ExceptionHandler(DuplicateKeyException.class)
     public ResponseEntity<Map<String, Object>> duplicado(DuplicateKeyException e) {
         return respuesta(HttpStatus.CONFLICT, "Ya existe un registro con ese valor único.");
     }
 
-    // 409: viola una FK (ej. borrar categoría con productos)
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, Object>> integridad(DataIntegrityViolationException e) {
-        return respuesta(HttpStatus.CONFLICT,
-                "La operación viola una restricción de integridad (el registro está en uso o falta una referencia).");
+        String estadoSql = estadoSql(e);
+        return switch (estadoSql) {
+            case "23503" -> respuesta(HttpStatus.CONFLICT,
+                    "El registro está en uso por otros registros, o referencia algo que no existe.");
+            case "23514" -> respuesta(HttpStatus.BAD_REQUEST,
+                    "Un valor no cumple una regla de la base de datos (valor no permitido o fuera de rango).");
+            case "23502" -> respuesta(HttpStatus.BAD_REQUEST, "Falta un campo obligatorio.");
+            default -> respuesta(HttpStatus.CONFLICT, "La operación viola una restricción de integridad.");
+        };
+    }
+
+    // Recorre la cadena de causas hasta encontrar el SQLException de PostgreSQL
+    private String estadoSql(Throwable e) {
+        Throwable causa = e;
+        while (causa != null) {
+            if (causa instanceof SQLException sql && sql.getSQLState() != null) {
+                return sql.getSQLState();
+            }
+            causa = causa.getCause();
+        }
+        return "";
     }
 
     private ResponseEntity<Map<String, Object>> respuesta(HttpStatus estado, String mensaje) {
