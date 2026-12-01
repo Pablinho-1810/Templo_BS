@@ -85,8 +85,8 @@ El script se puede ejecutar desde cero las veces que sea necesario (empieza con 
 
 Asignar una clave al login que usa la API (el script no incluye claves reales):
 
-```sql
-ALTER ROLE api_templo PASSWORD 'tu_clave';
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -d templo_prueba -c "ALTER ROLE api_templo PASSWORD 'TU_CLAVE';"
 ```
 
 ### 2. Arrancar la API (puerto 8080)
