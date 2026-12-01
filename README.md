@@ -65,6 +65,17 @@ Arquitectura en capas: `controller → repository → PostgreSQL`. Los controlad
 
 ### 1. Crear la base de datos
 
+> En Windows, si `psql` no se reconoce, usa la ruta completa
+> (`C:\Program Files\PostgreSQL\18\bin\psql.exe`) o ejecuta el script desde pgAdmin (Query Tool).
+> Antes de correrlo define `$env:PGCLIENTENCODING = "UTF8"` para conservar las tildes.
+
+```powershell
+$psql = "C:\Program Files\PostgreSQL\18\bin\psql.exe"
+$env:PGCLIENTENCODING = "UTF8"
+& $psql -U postgres -c "CREATE DATABASE templo_prueba;"
+```
+
+
 ```powershell
 psql -U postgres -c "CREATE DATABASE templo_analytics;"
 psql -v ON_ERROR_STOP=1 -U postgres -d templo_analytics -f database/templo_analytics_final.sql
