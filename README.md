@@ -44,7 +44,7 @@ Arquitectura en capas: `controller → repository → PostgreSQL`. Los controlad
 
 ## Modelo de datos (8 tablas)
 
-![ERD de Templo Analytics](docs/ERD_templo_analytics.png)
+![ERD de Templo Analytics](docs/ERD_temploAnalytics.png)
 
 | Tabla | Descripción |
 |---|---|
